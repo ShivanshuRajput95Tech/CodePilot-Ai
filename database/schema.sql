@@ -80,3 +80,85 @@ for each row execute procedure public.handle_new_user();
 
 -- Safe migration for databases created with an earlier schema version.
 alter table public.reviews add column if not exists project_files jsonb not null default '[]'::jsonb;
+
+-- Complete schema additions (mirrors database/migrations/001..006).
+alter table public.projects
+  add column if not exists description text,
+  add column if not exists default_language text,
+  add column if not exists file_count integer not null default 0,
+  add column if not exists updated_at timestamptz not null default now();
+
+create table if not exists public.project_files (
+  id uuid primary key default gen_random_uuid(),
+  project_id uuid not null references public.projects(id) on delete cascade,
+  user_id uuid not null references auth.users(id) on delete cascade,
+  file_name text not null,
+  language text not null,
+  content text not null,
+  char_count integer not null default 0,
+  created_at timestamptz not null default now(),
+  updated_at timestamptz not null default now(),
+  unique (project_id, file_name)
+);
+
+create table if not exists public.review_file_metrics (
+  id uuid primary key default gen_random_uuid(),
+  review_id uuid not null references public.reviews(id) on delete cascade,
+  user_id uuid not null references auth.users(id) on delete cascade,
+  file_name text not null,
+  language text not null,
+  overall_score integer check (overall_score between 0 and 100),
+  complexity jsonb not null default '{}'::jsonb,
+  findings_count integer not null default 0,
+  created_at timestamptz not null default now(),
+  unique (review_id, file_name)
+);
+
+create table if not exists public.review_comments (
+  id uuid primary key default gen_random_uuid(),
+  review_id uuid not null references public.reviews(id) on delete cascade,
+  user_id uuid not null references auth.users(id) on delete cascade,
+  body text not null,
+  created_at timestamptz not null default now()
+);
+
+alter table public.reviews
+  add column if not exists tags text[] not null default '{}'::text[],
+  add column if not exists fixes jsonb not null default '[]'::jsonb,
+  add column if not exists base_code_hash text,
+  add column if not exists analysis_meta jsonb not null default '{}'::jsonb;
+
+alter table public.review_findings
+  add column if not exists status text not null default 'open'
+    check (status in ('open','accepted','dismissed','resolved')),
+  add column if not exists resolution_note text,
+  add column if not exists updated_at timestamptz not null default now();
+
+create index if not exists project_files_project_idx on public.project_files(project_id);
+create index if not exists findings_review_status_idx on public.review_findings(review_id, status);
+create index if not exists review_file_metrics_review_idx on public.review_file_metrics(review_id);
+create index if not exists review_comments_review_idx on public.review_comments(review_id, created_at);
+create index if not exists reviews_user_language_idx on public.reviews(user_id, language, created_at desc);
+create index if not exists reviews_user_score_idx on public.reviews(user_id, overall_score, created_at desc);
+create index if not exists reviews_project_idx on public.reviews(project_id, created_at desc);
+create index if not exists reviews_tags_gin_idx on public.reviews using gin (tags);
+
+alter table public.project_files enable row level security;
+alter table public.review_file_metrics enable row level security;
+alter table public.review_comments enable row level security;
+
+create policy "Users can read own project files" on public.project_files for select using (auth.uid() = user_id);
+create policy "Users can insert own project files" on public.project_files for insert with check (auth.uid() = user_id);
+create policy "Users can update own project files" on public.project_files for update using (auth.uid() = user_id);
+create policy "Users can delete own project files" on public.project_files for delete using (auth.uid() = user_id);
+
+create policy "Users can read own file metrics" on public.review_file_metrics for select using (auth.uid() = user_id);
+create policy "Users can insert own file metrics" on public.review_file_metrics for insert with check (auth.uid() = user_id);
+create policy "Users can delete own file metrics" on public.review_file_metrics for delete using (auth.uid() = user_id);
+
+create policy "Users can read own comments" on public.review_comments for select using (auth.uid() = user_id);
+create policy "Users can insert own comments" on public.review_comments for insert with check (auth.uid() = user_id);
+create policy "Users can delete own comments" on public.review_comments for delete using (auth.uid() = user_id);
+
+create policy "Users can update own reviews" on public.reviews for update using (auth.uid() = user_id);
+create policy "Users can update own findings" on public.review_findings for update using (auth.uid() = user_id);

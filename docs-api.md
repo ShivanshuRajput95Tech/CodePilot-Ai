@@ -1,72 +1,101 @@
-# API reference (beginner version)
+# API reference
 
 Base URL during local development: `http://localhost:5000`.
 
-Every `/api/reviews` endpoint requires this header:
+Every endpoint except `/api/health` and `/api/ready` requires:
 
 ```http
 Authorization: Bearer YOUR_SUPABASE_ACCESS_TOKEN
 ```
 
-## Health check
+## Health & readiness
 
-`GET /api/health`
+- `GET /api/health` — liveness check.
+- `GET /api/ready` — reports whether Supabase and Gemini credentials are configured.
 
-Returns whether the Express server is running. It does not verify Gemini or Supabase credentials.
+## Reviews
 
-## Create a review
-
+### Create a single-file review
 `POST /api/reviews`
-
-Header: `Content-Type: application/json`
-
-Example body:
-
 ```json
 {
   "code": "function add(a, b) { return a + b; }",
   "language": "javascript",
-  "fileName": "example.js"
+  "fileName": "example.js",
+  "projectId": "optional-uuid"
 }
 ```
+Supported languages: `javascript`, `typescript`, `python`, `java`, `cpp`, `c`, `go`, `rust`, `html`, `css`, `sql`. Max 60,000 characters per review. Rate limited per user.
 
-Supported language values: `javascript`, `typescript`, `python`, `java`, `cpp`, `c`, `go`, `rust`, `html`, `css`, `sql`.
+### Create a multi-file project review
+`POST /api/reviews/project`
+```json
+{
+  "files": [
+    { "fileName": "a.js", "language": "javascript", "code": "..." },
+    { "fileName": "b.js", "language": "javascript", "code": "..." }
+  ],
+  "projectId": "optional-uuid"
+}
+```
+Requires 2–20 files with a combined limit of 60,000 characters. Response includes `fileMetrics` and `dependencyHints`.
 
-The code field is required and may contain up to 60,000 characters. The response contains a saved review and its findings.
+### List / search / export history
+`GET /api/reviews?q=&language=&scoreBand=high|medium|low&projectId=&cursor=&limit=25&format=json|csv|md`
+- Returns `{ items, nextCursor }` for JSON (keyset pagination).
+- `format=csv` or `format=md` returns a downloadable report.
+- `scoreBand`: `high` (<60), `medium` (60–79), `low` (80+).
 
-## List review history
+### Get one review
+`GET /api/reviews/:id` — includes findings, `triage` counts, `fileMetrics`, `fixes`, `fullDiff`, `comments`.
 
-`GET /api/reviews`
+### Delete a review
+`DELETE /api/reviews/:id` — cascades findings, metrics, and comments.
 
-Returns the latest 100 reviews belonging to the signed-in user.
+### Compare two reviews
+`GET /api/reviews/compare?a=<uuid>&b=<uuid>` — score and finding-count delta.
 
-## Get one review
+### Triage findings
+- `PATCH /api/reviews/:reviewId/findings/:findingId` with `{ "status": "open|accepted|dismissed|resolved", "note": "..." }`
+- `PATCH /api/reviews/:reviewId/findings/bulk` with `{ "findingIds": ["uuid"], "status": "...", "note": "..." }`
 
-`GET /api/reviews/:id`
+### Tags & comments
+- `PATCH /api/reviews/:id/tags` with `{ "tags": ["security"] }`
+- `GET /api/reviews/:id/comments`, `POST /api/reviews/:id/comments` (`{ "body": "..." }`), `DELETE /api/reviews/:id/comments/:commentId`
 
-Returns one review and its findings. Users cannot read another user's review through this endpoint.
+## Projects
 
-## Delete a review
+- `GET /api/projects` — list projects.
+- `POST /api/projects` — `{ "projectName", "description", "defaultLanguage", "files" }`
+- `GET /api/projects/:id` — project + file list.
+- `PATCH /api/projects/:id` — update metadata.
+- `DELETE /api/projects/:id` — delete project and files.
+- `PUT /api/projects/:id/files` — upsert file snapshots (`{ "files": [...] }`).
+- `GET /api/projects/:id/files/:fileName` — load file content.
+- `DELETE /api/projects/:id/files/:fileName` — remove a file snapshot.
 
-`DELETE /api/reviews/:id`
+## Account
 
-Deletes the selected review belonging to the signed-in user. Related findings are removed by the database foreign-key cascade.
+- `GET /api/account/export` — download all user data as JSON.
+- `DELETE /api/account` — permanently delete the account and cascaded data.
 
 ## Common errors
 
-- `400`: missing source code or unsupported language.
-- `401`: missing, invalid, or expired Supabase access token.
-- `413`: submitted source code exceeds the size limit.
-- `503`: server-side Supabase configuration is missing.
-- `500`: Gemini, Supabase, or another server-side operation failed.
+- `400`: invalid request.
+- `401`: missing/invalid/expired token.
+- `404`: resource not found (or not owned by caller).
+- `413`: submitted source exceeds size limit.
+- `422`: schema validation failure (includes `details`).
+- `429`: rate limit exceeded.
+- `503`: server-side Supabase configuration missing.
+- `500`: Gemini, Supabase, or another operation failed.
+
+Every response includes an `X-Request-Id` header for support/debugging.
 
 ## Review pipeline
 
-1. Express verifies the user's Supabase access token.
-2. The backend validates the language and source length.
-3. Text-based static checks and parser-only JavaScript/Python syntax checks inspect the code without executing it.
-4. Gemini produces an AI review, improved-code suggestion, and documentation.
-5. The backend calculates lightweight complexity estimates.
-6. The review and findings are saved to Supabase under the authenticated user ID.
-
-Static checks and complexity metrics are heuristics. They are useful learning aids, not full compiler, linter, or security-scanner replacements.
+1. Express verifies the Supabase access token and validates the request schema.
+2. Built-in analyzers (static heuristics, parser-only syntax checks) and optional external analyzers inspect code without executing it.
+3. Gemini returns structured review JSON (with retry/fallback to static-only mode).
+4. Lightweight complexity estimates and unified diff/fix patches are computed.
+5. Review, findings, per-file metrics, and optional project file snapshots are saved under the user ID.
