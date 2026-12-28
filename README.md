@@ -50,7 +50,7 @@ npm run dev
 Open the Vite URL shown in the terminal (normally http://localhost:5173).
 
 ## 4. Database migrations
-For a fresh database, run `database/schema.sql` once in the Supabase SQL Editor. For an existing database, apply `database/migrations/001_projects.sql` through `006_tags_comments.sql` in order (or run `node database/migrate.js` with `DATABASE_URL`).
+Paste and run `database/schema.sql` in the Supabase SQL Editor — it is idempotent and safe to rerun on existing databases. Alternatively, apply `database/migrations/001_projects.sql` through `006_tags_comments.sql` in order (or run `node database/migrate.js` with `DATABASE_URL`).
 
 ## 5. How to use
 1. Create an account or sign in (including forgot-password recovery).
