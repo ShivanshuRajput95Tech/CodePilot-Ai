@@ -102,6 +102,7 @@ test('projects CRUD and file snapshots', async () => {
   const detail = await request(app).get(`/api/projects/${projectId}`).set('Authorization', auth);
   assert.equal(detail.status, 200);
   assert.equal(detail.body.files.length, 1);
+  assert.equal(detail.body.files[0].content, 'const x = 1;');
 
   const updated = await request(app).put(`/api/projects/${projectId}/files`).set('Authorization', auth)
     .send({ files: [{ fileName: 'index.js', language: 'javascript', code: 'const x = 2;' }] });

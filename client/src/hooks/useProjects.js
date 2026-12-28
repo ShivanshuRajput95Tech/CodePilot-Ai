@@ -28,9 +28,13 @@ export function useProjects(token) {
   }, [token]);
 
   const getProject = useCallback((id) => apiRequest(`/api/projects/${id}`, token), [token]);
-  const saveFiles = useCallback((id, files) => apiRequest(`/api/projects/${id}/files`, token, {
-    method: 'PUT', body: JSON.stringify({ files })
-  }), [token]);
+  const saveFiles = useCallback(async (id, files) => {
+    const data = await apiRequest(`/api/projects/${id}/files`, token, {
+      method: 'PUT', body: JSON.stringify({ files })
+    });
+    await loadProjects();
+    return data;
+  }, [token, loadProjects]);
 
   return { projects, error, setError, loadProjects, createProject, deleteProject, getProject, saveFiles };
 }

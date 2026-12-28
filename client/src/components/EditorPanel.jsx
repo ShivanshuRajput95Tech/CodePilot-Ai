@@ -25,10 +25,10 @@ export function EditorPanel({
     <div className="editor-toolbar">
       <div className="file-tab"><FileCode2 size={14} />{fileName}<span className="unsaved-dot" /></div>
       <select value={language} onChange={e => setLanguage(e.target.value)}>{LANGUAGES.map(l => <option key={l} value={l}>{l}</option>)}</select>
-      <span className="editor-meta">{code.split('\n').length} lines · {code.length} chars</span>
+      <span className="editor-meta">{String(code ?? '').split('\n').length} lines · {String(code ?? '').length} chars</span>
     </div>
 
-    <div className="editor-wrap"><Editor height="430px" language={language} theme="vs-dark" value={code}
+    <div className="editor-wrap"><Editor height="430px" language={language} theme="vs-dark" value={code ?? ''}
       onChange={v => setCode(v || '')}
       options={{ fontSize: 13, minimap: { enabled: false }, padding: { top: 18 }, scrollBeyondLastLine: false, wordWrap: 'on', automaticLayout: true, tabSize: 2, renderLineHighlight: 'all' }} /></div>
 

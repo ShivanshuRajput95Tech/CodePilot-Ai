@@ -14,7 +14,7 @@ export function ProjectsView({ projectsHook, onOpenProject, onSaveProject, busy 
   const [description, setDescription] = useState('');
   const [language, setLanguage] = useState('javascript');
   const [error, setError] = useState('');
-  const totalFiles = projects.reduce((sum, p) => sum + (p.file_count || 0), 0);
+  const totalFiles = projects.reduce((sum, p) => sum + (Number(p.file_count) || 0), 0);
 
   async function create(e) {
     e.preventDefault();
@@ -25,6 +25,12 @@ export function ProjectsView({ projectsHook, onOpenProject, onSaveProject, busy 
       setName(''); setDescription('');
       onOpenProject(project);
     } catch (err) { setError(err.message); }
+  }
+
+  async function remove(id) {
+    setError('');
+    try { await deleteProject(id); }
+    catch (err) { setError(err.message); }
   }
 
   return <div className="pjv">
@@ -67,7 +73,7 @@ export function ProjectsView({ projectsHook, onOpenProject, onSaveProject, busy 
       return <div className="pjv-card" key={p.id} style={{ '--pj-accent': accent }}>
         <div className="pjv-card-top">
           <div className="pjv-card-icon"><FileCode2 size={19} /></div>
-          <button className="rv-btn icon danger" title="Delete project" onClick={() => deleteProject(p.id)}><Trash2 size={15} /></button>
+          <button className="rv-btn icon danger" title="Delete project" onClick={() => remove(p.id)}><Trash2 size={15} /></button>
         </div>
         <h4>{p.project_name}</h4>
         <p className="pjv-card-desc">{p.description || 'No description added yet.'}</p>

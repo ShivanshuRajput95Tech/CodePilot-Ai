@@ -37,8 +37,9 @@ function App() {
   }, [token]);
 
   function syncCurrentFile() {
-    setProjectFiles(current => current.map(f => f.fileName === fileName ? { ...f, code } : f));
-    return projectFiles.map(f => f.fileName === fileName ? { ...f, code } : f);
+    const safeCode = code ?? '';
+    setProjectFiles(current => current.map(f => f.fileName === fileName ? { ...f, code: safeCode } : f));
+    return projectFiles.map(f => f.fileName === fileName ? { ...f, code: safeCode } : f);
   }
 
   async function uploadFile(file) {
@@ -70,7 +71,7 @@ function App() {
   function clearProjectFiles() { setProjectFiles([]); setProjectId(null); }
 
   async function reviewCode() {
-    if (!code.trim()) { setError('Paste some code or upload a file first.'); return; }
+    if (!(code || '').trim()) { setError('Paste some code or upload a file first.'); return; }
     setBusy(true); setError(''); setResult(null);
     try {
       const data = await apiRequest('/api/reviews', token, { method: 'POST', body: JSON.stringify({ code, language, fileName, projectId }) });
@@ -84,7 +85,7 @@ function App() {
   async function reviewProject() {
     const files = syncCurrentFile();
     if (files.length < 2) { setError('Add at least two files to run a project review.'); return; }
-    if (files.reduce((sum, f) => sum + f.code.length, 0) > 60000) { setError('Combined project source must be 60 KB or less.'); return; }
+    if (files.reduce((sum, f) => sum + String(f.code ?? '').length, 0) > 60000) { setError('Combined project source must be 60 KB or less.'); return; }
     setBusy(true); setError(''); setResult(null);
     try {
       const data = await apiRequest('/api/reviews/project', token, { method: 'POST', body: JSON.stringify({ files, projectId }) });
@@ -110,12 +111,19 @@ function App() {
   }
 
   async function openProject(project) {
-    const data = await apiRequest(`/api/projects/${project.id}`, token);
-    const files = (data.files || []).map(f => ({ fileName: f.file_name, language: f.language, code: f.content }));
-    setProjectId(project.id);
-    setProjectFiles(files);
-    if (files.length) { setFileName(files[0].fileName); setLanguage(files[0].language); setCode(files[0].code); }
-    setPage('review');
+    try {
+      const data = await apiRequest(`/api/projects/${project.id}`, token);
+      const files = (data.files || []).map(f => ({
+        fileName: f.file_name,
+        language: f.language || languageFromFileName(f.file_name),
+        code: f.content ?? f.code ?? ''
+      }));
+      setProjectId(project.id);
+      setProjectFiles(files);
+      if (files.length) { setFileName(files[0].fileName); setLanguage(files[0].language); setCode(files[0].code); }
+      setPage('review');
+      setError('');
+    } catch (e) { setError(e.message); }
   }
 
   async function saveToProject(explicitProject) {

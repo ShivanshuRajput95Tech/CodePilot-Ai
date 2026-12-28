@@ -33,7 +33,7 @@ export function projectsRouter(express) {
   router.get('/:id', wrap(async (req, res) => {
     const project = await projectsRepo.getProject(req.db, req.user.id, req.params.id);
     if (!project) throw new NotFoundError('Project not found.');
-    const files = await projectsRepo.listProjectFiles(req.db, req.user.id, req.params.id);
+    const files = await projectsRepo.listProjectFiles(req.db, req.user.id, req.params.id, true);
     res.json({ project, files });
   }));
 

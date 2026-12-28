@@ -31,9 +31,12 @@ export async function deleteProject(db, userId, projectId) {
 }
 
 // List file snapshots stored for a project.
-export async function listProjectFiles(db, userId, projectId) {
+export async function listProjectFiles(db, userId, projectId, includeContent = false) {
+  const columns = includeContent
+    ? 'id, file_name, language, content, char_count, updated_at'
+    : 'id, file_name, language, char_count, updated_at';
   return unwrap(await getDb(db).from('project_files')
-    .select('id, file_name, language, char_count, updated_at')
+    .select(columns)
     .eq('project_id', projectId).eq('user_id', userId).order('file_name'), 'Could not list project files.') || [];
 }
 
