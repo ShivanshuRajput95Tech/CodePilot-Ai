@@ -49,23 +49,32 @@ npm run dev
 
 Open the Vite URL shown in the terminal (normally http://localhost:5173).
 
-## 4. How to use
-1. Create an account or sign in.
-2. Paste code into the editor or upload a supported source file.
-3. Choose the language and click **Review code**.
-4. Explore the summary, score, findings, complexity metrics, improved code, and generated documentation.
-5. Open **History** to revisit or delete previous reviews.
+## 4. Database migrations
+For a fresh database, run `database/schema.sql` once in the Supabase SQL Editor. For an existing database, apply `database/migrations/001_projects.sql` through `006_tags_comments.sql` in order (or run `node database/migrate.js` with `DATABASE_URL`).
+
+## 5. How to use
+1. Create an account or sign in (including forgot-password recovery).
+2. Paste code into the editor or upload a supported source file; add multiple files for a project review.
+3. Choose the language and click **Review code** or **Review N files together**.
+4. Explore the summary, score, triaged findings, complexity metrics, unified diff/improved code, documentation, per-file metrics, and comments.
+5. Triage findings (`open`, `accepted`, `dismissed`, `resolved`), add tags, apply a suggested fix directly to the editor, or export a CSV, Markdown, or print/PDF report.
+6. Save files to a **Project**, load them later, and search/filter/compare reviews in **History**.
+7. In **Profile settings**, update your name/password, export your data, or delete your account.
 
 See [docs-api.md](docs-api.md) for request examples, authentication headers, and error codes.
 
 ## API routes
-- `GET /api/health` – health check
-- `POST /api/reviews` – analyze and save code
-- `GET /api/reviews` – list the signed-in user's reviews
-- `GET /api/reviews/:id` – get one review and findings
-- `DELETE /api/reviews/:id` – delete a review
+- `GET /api/health`, `GET /api/ready` – liveness and configuration readiness
+- `POST /api/reviews`, `POST /api/reviews/project` – single-file and multi-file reviews
+- `GET /api/reviews` – server-side search, filter, keyset pagination, CSV/Markdown export
+- `GET /api/reviews/compare?a=&b=` – compare two reviews
+- `GET /api/reviews/:id`, `DELETE /api/reviews/:id`
+- `PATCH /api/reviews/:reviewId/findings/:findingId`, `PATCH /api/reviews/:reviewId/findings/bulk`
+- `PATCH /api/reviews/:id/tags`, `GET/POST /api/reviews/:id/comments`, `DELETE /api/reviews/:id/comments/:commentId`
+- `GET/POST /api/projects`, `GET/PATCH/DELETE /api/projects/:id`, `PUT /api/projects/:id/files`, `GET/DELETE /api/projects/:id/files/:fileName`
+- `GET /api/account/export`, `DELETE /api/account`
 
-All review routes require a Supabase access token in `Authorization: Bearer <token>`.
+All review/project/account routes require a Supabase access token in `Authorization: Bearer <token>`.
 
 ## Security notes
 - Gemini API key and Supabase service role key are backend-only.
@@ -76,12 +85,12 @@ All review routes require a Supabase access token in `Authorization: Bearer <tok
 - AI findings are suggestions, not a substitute for human security review. Always verify generated fixes.
 
 ## Beginner learning path
-1. Start with `client/src/App.jsx` to understand the screen.
-2. Read `client/src/lib/supabase.js` to see how login works.
-3. Read `server/src/middleware/auth.js` to understand protected APIs.
-4. Read `server/src/services/gemini.js` to see the Gemini prompt and response parsing.
-5. Read `server/src/routes/reviews.js` to follow the full review workflow.
-6. Read `database/schema.sql` to understand the data model.
+1. Start with `client/src/App.jsx` and `client/src/components/` to understand the screens.
+2. Read `client/src/lib/supabase.js` and `client/src/hooks/useAuth.js` to see how login works.
+3. Read `server/src/middleware/auth.js` and `server/src/validators/schemas.js` to understand protected APIs and validation.
+4. Read `server/src/services/gemini.js` and `server/src/services/reviewOrchestrator.js` to see the Gemini prompt, analyzers, and review pipeline.
+5. Read `server/src/routes/reviews.js` and `server/src/controllers/reviewsController.js` to follow the full review workflow.
+6. Read `database/schema.sql` and `database/migrations/` to understand the data model.
 
 ## Troubleshooting
 - **Missing Gemini key:** check `GEMINI_API_KEY` in `server/.env`, then restart the server.
