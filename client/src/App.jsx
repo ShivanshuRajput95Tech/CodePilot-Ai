@@ -159,7 +159,6 @@ function App() {
         </>}
 
         {page === 'projects' && <>
-          <div className="page-heading"><div><p className="eyebrow">SAVED WORKSPACES</p><h1>Projects</h1><p className="muted">Keep related source files together and review them as one unit.</p></div><div className="heading-chip">{projectsHook.projects.length} saved</div></div>
           {error && <div className="error-banner"><AlertTriangle size={16} />{error}<button onClick={() => setError('')}><X size={15} /></button></div>}
           <ProjectsView projectsHook={projectsHook} onOpenProject={openProject} onNewProject={reviewCode} onSaveProject={saveToProject} busy={busy} />
         </>}
@@ -171,7 +170,6 @@ function App() {
         </>}
 
         {page === 'profile' && <>
-          <div className="page-heading"><div><p className="eyebrow">ACCOUNT PREFERENCES</p><h1>Profile settings</h1><p className="muted">Manage your account details and data.</p></div></div>
           <ProfileView user={user} token={token} supabase={supabase} notify={setError} />
         </>}
 
