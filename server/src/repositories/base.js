@@ -12,7 +12,7 @@ export function getDb(db) {
 export function unwrap(result, message = 'Database operation failed.') {
   if (result.error) {
     const err = result.error;
-    if (/PGRST116|not found/i.test(err.message || '')) return null;
+    if (err.code === 'PGRST116' || /PGRST116|not found|cannot coerce the result to a single json object/i.test(err.message || '')) return null;
     throw new AppError(500, `${message}: ${err.message}`, 'DATABASE_ERROR');
   }
   return result.data;

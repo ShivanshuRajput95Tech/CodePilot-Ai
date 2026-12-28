@@ -1,5 +1,6 @@
 import { Router } from 'express';
 import { requireAuth } from '../middleware/auth.js';
+import { supabaseAdmin } from '../config/supabase.js';
 import { validateBody } from '../middleware/validate.js';
 import * as projectsRepo from '../repositories/projects.js';
 import { NotFoundError } from '../errors/AppError.js';
@@ -10,7 +11,7 @@ const wrap = (fn) => (req, res, next) => Promise.resolve(fn(req, res)).catch(nex
 export function projectsRouter(express) {
   const router = express.Router();
   router.use(requireAuth);
-  router.use((req, _res, next) => { req.db = req.app.locals.db || undefined; next(); });
+  router.use((req, _res, next) => { req.db = req.app.locals.db || supabaseAdmin; next(); });
 
   router.get('/', wrap(async (req, res) => {
     res.json({ projects: await projectsRepo.listProjects(req.db, req.user.id) });

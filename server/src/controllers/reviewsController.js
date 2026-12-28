@@ -3,7 +3,7 @@ import * as findingsRepo from '../repositories/findings.js';
 import * as metricsRepo from '../repositories/reviewFileMetrics.js';
 import * as projectsRepo from '../repositories/projects.js';
 import { getProject } from '../repositories/projects.js';
-import { unwrap, assertFound } from '../repositories/base.js';
+import { getDb, unwrap, assertFound } from '../repositories/base.js';
 import { NotFoundError } from '../errors/AppError.js';
 import { orchestrateSingleReview, orchestrateProjectReview, toFindingRows } from '../services/reviewOrchestrator.js';
 
@@ -202,7 +202,7 @@ export async function compareReviews(req, res) {
 }
 
 async function listCommentsForReview(db, userId, reviewId) {
-  return unwrap(await db.from('review_comments').select('*').eq('review_id', reviewId).eq('user_id', userId).order('created_at'), 'Could not load comments.') || [];
+  return unwrap(await getDb(db).from('review_comments').select('*').eq('review_id', reviewId).eq('user_id', userId).order('created_at'), 'Could not load comments.') || [];
 }
 
 export async function listComments(req, res) {
@@ -210,7 +210,7 @@ export async function listComments(req, res) {
 }
 
 export async function addComment(req, res) {
-  const row = assertFound(unwrap(await req.db.from('review_comments').insert({
+  const row = assertFound(unwrap(await getDb(req.db).from('review_comments').insert({
     review_id: req.params.id,
     user_id: req.user.id,
     body: req.body.body
@@ -219,6 +219,6 @@ export async function addComment(req, res) {
 }
 
 export async function deleteComment(req, res) {
-  unwrap(await req.db.from('review_comments').delete().eq('id', req.params.commentId).eq('review_id', req.params.id).eq('user_id', req.user.id), 'Could not delete comment.');
+  unwrap(await getDb(req.db).from('review_comments').delete().eq('id', req.params.commentId).eq('review_id', req.params.id).eq('user_id', req.user.id), 'Could not delete comment.');
   res.json({ success: true });
 }

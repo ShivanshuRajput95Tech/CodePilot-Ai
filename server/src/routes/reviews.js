@@ -1,5 +1,6 @@
 import { Router } from 'express';
 import { requireAuth } from '../middleware/auth.js';
+import { supabaseAdmin } from '../config/supabase.js';
 import { validateBody, validateQuery } from '../middleware/validate.js';
 import { perUserReviewLimit } from '../middleware/requestContext.js';
 import * as controller from '../controllers/reviewsController.js';
@@ -18,7 +19,7 @@ const wrap = (fn) => (req, res, next) => Promise.resolve(fn(req, res)).catch(nex
 const router = Router();
 
 router.use(requireAuth);
-router.use((req, _res, next) => { req.db = req.app.locals.db || undefined; next(); });
+router.use((req, _res, next) => { req.db = req.app.locals.db || supabaseAdmin; next(); });
 
 // Static paths must be registered before parameterized /:id routes.
 router.get('/compare', validateQuery(listReviewsQuerySchema), wrap(async (req, res) => {
