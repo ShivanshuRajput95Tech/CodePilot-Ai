@@ -15,6 +15,10 @@ create table if not exists public.review_file_metrics (
 create index if not exists review_file_metrics_review_idx on public.review_file_metrics(review_id);
 alter table public.review_file_metrics enable row level security;
 
+drop policy if exists "Users can read own file metrics" on public.review_file_metrics;
+drop policy if exists "Users can insert own file metrics" on public.review_file_metrics;
+drop policy if exists "Users can delete own file metrics" on public.review_file_metrics;
+
 create policy "Users can read own file metrics" on public.review_file_metrics
   for select using (auth.uid() = user_id);
 create policy "Users can insert own file metrics" on public.review_file_metrics

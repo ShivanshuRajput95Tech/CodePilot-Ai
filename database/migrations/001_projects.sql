@@ -22,6 +22,11 @@ create table if not exists public.project_files (
 create index if not exists project_files_project_idx on public.project_files(project_id);
 alter table public.project_files enable row level security;
 
+drop policy if exists "Users can read own project files" on public.project_files;
+drop policy if exists "Users can insert own project files" on public.project_files;
+drop policy if exists "Users can update own project files" on public.project_files;
+drop policy if exists "Users can delete own project files" on public.project_files;
+
 create policy "Users can read own project files" on public.project_files
   for select using (auth.uid() = user_id);
 create policy "Users can insert own project files" on public.project_files

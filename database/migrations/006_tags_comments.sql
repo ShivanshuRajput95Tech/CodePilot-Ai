@@ -15,6 +15,10 @@ create table if not exists public.review_comments (
 create index if not exists review_comments_review_idx on public.review_comments(review_id, created_at);
 alter table public.review_comments enable row level security;
 
+drop policy if exists "Users can read own comments" on public.review_comments;
+drop policy if exists "Users can insert own comments" on public.review_comments;
+drop policy if exists "Users can delete own comments" on public.review_comments;
+
 create policy "Users can read own comments" on public.review_comments
   for select using (auth.uid() = user_id);
 create policy "Users can insert own comments" on public.review_comments
