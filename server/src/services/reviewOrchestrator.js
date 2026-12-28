@@ -101,7 +101,7 @@ export async function orchestrateProjectReview({ files }) {
     fixes,
     fullDiff,
     baseCodeHash: hashSource(combined, 'multi-file'),
-    analysisMeta: { analyzers: ['static-heuristics', 'parser-syntax'], fileCount: files.length },
+    analysisMeta: { analyzers: ['static-heuristics', 'parser-syntax'], fileCount: files.length, dependencyHints },
     fileMetrics,
     dependencyHints
   };
