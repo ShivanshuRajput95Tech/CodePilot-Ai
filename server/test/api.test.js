@@ -129,6 +129,9 @@ test('history supports search, pagination, export and comparison', async () => {
   assert.match(csv.text, /alpha\.js/);
 
   const ids = (await request(app).get('/api/reviews').set('Authorization', auth)).body.items.map((r) => r.id);
+  const single = await request(app).get(`/api/reviews/${ids[0]}/export?format=md`).set('Authorization', auth);
+  assert.equal(single.status, 200);
+  assert.match(single.text, /# Review History/);
   const compare = await request(app).get(`/api/reviews/compare?a=${ids[0]}&b=${ids[1]}`).set('Authorization', auth);
   assert.equal(compare.status, 200);
 });

@@ -30,6 +30,7 @@ router.get('/compare', validateQuery(listReviewsQuerySchema), wrap(async (req, r
 router.post('/', perUserReviewLimit, validateBody(createReviewSchema), wrap(controller.createReview));
 router.post('/project', perUserReviewLimit, validateBody(createProjectReviewSchema), wrap(controller.createProjectReview));
 router.get('/', validateQuery(listReviewsQuerySchema), wrap(controller.listReviews));
+router.get('/:id/export', validateQuery(listReviewsQuerySchema), wrap(controller.exportReview));
 router.get('/:id', wrap(controller.getReview));
 router.delete('/:id', wrap(controller.deleteReview));
 

@@ -49,6 +49,9 @@ Requires 2–20 files with a combined limit of 60,000 characters. Response inclu
 ### Get one review
 `GET /api/reviews/:id` — includes findings, `triage` counts, `fileMetrics`, `fixes`, `fullDiff`, `comments`.
 
+### Export one review
+`GET /api/reviews/:id/export?format=csv|md` — downloadable report for a single review.
+
 ### Delete a review
 `DELETE /api/reviews/:id` — cascades findings, metrics, and comments.
 

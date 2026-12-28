@@ -54,7 +54,7 @@ export function ResultsView({ review, token, onApplyFix, onNotify }) {
 
   async function download(kind) {
     try {
-      const text = await apiRequest(`/api/reviews?format=${kind}&q=${encodeURIComponent(review.file_name || '')}`, token, { raw: true });
+      const text = await apiRequest(`/api/reviews/${review.id}/export?format=${kind}`, token, { raw: true });
       const blob = new Blob([text], { type: 'text/plain' });
       const url = URL.createObjectURL(blob);
       const a = document.createElement('a'); a.href = url; a.download = `codepilot-review.${kind === 'md' ? 'md' : 'csv'}`; a.click();

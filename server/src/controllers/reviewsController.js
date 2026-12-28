@@ -139,6 +139,15 @@ export async function listReviews(req, res, db) {
   res.json(page);
 }
 
+export async function exportReview(req, res) {
+  const review = await reviewsRepo.getReviewWithFindings(req.db, req.user.id, req.params.id);
+  if (!review) throw new NotFoundError('Review not found.');
+  const format = req.validatedQuery?.format || 'md';
+  const body = format === 'csv' ? toCsv([review]) : toMarkdown([review]);
+  res.setHeader('Content-Type', format === 'csv' ? 'text/csv; charset=utf-8' : 'text/markdown; charset=utf-8');
+  return res.send(body);
+}
+
 export async function getReview(req, res) {
   const review = await reviewsRepo.getReviewWithFindings(req.db, req.user.id, req.params.id);
   if (!review) throw new NotFoundError('Review not found.');

@@ -68,7 +68,7 @@ See [docs-api.md](docs-api.md) for request examples, authentication headers, and
 - `POST /api/reviews`, `POST /api/reviews/project` – single-file and multi-file reviews
 - `GET /api/reviews` – server-side search, filter, keyset pagination, CSV/Markdown export
 - `GET /api/reviews/compare?a=&b=` – compare two reviews
-- `GET /api/reviews/:id`, `DELETE /api/reviews/:id`
+- `GET /api/reviews/:id`, `DELETE /api/reviews/:id`, `GET /api/reviews/:id/export?format=csv|md`
 - `PATCH /api/reviews/:reviewId/findings/:findingId`, `PATCH /api/reviews/:reviewId/findings/bulk`
 - `PATCH /api/reviews/:id/tags`, `GET/POST /api/reviews/:id/comments`, `DELETE /api/reviews/:id/comments/:commentId`
 - `GET/POST /api/projects`, `GET/PATCH/DELETE /api/projects/:id`, `PUT /api/projects/:id/files`, `GET/DELETE /api/projects/:id/files/:fileName`
