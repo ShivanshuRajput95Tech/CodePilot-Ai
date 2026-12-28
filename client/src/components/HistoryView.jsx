@@ -1,16 +1,23 @@
 import { useState } from 'react';
-import { ArrowRight, Download, History, RefreshCw, Search, Trash2, GitCompare } from 'lucide-react';
+import {
+  ArrowRight, Clock3, Download, GitCompare, History, RefreshCw,
+  Search, Sparkles, Trash2, Check
+} from 'lucide-react';
 import { LANGUAGES } from '../lib/constants';
 import { apiRequest } from '../lib/api';
+import { bandOf } from './UiBits';
 
-function scoreBand(score) {
-  if (score == null) return 'n/a';
-  if (score < 60) return 'Needs work';
-  if (score < 80) return 'Good';
-  return 'Excellent';
+function ringClass(score) {
+  if (score == null) return '';
+  return score >= 80 ? 'band-good' : score >= 60 ? 'band-mid' : 'band-low';
 }
 
-export function HistoryView({ token, reviewsHook, onOpenReview }) {
+function bandTextClass(score) {
+  if (score == null) return '';
+  return score >= 80 ? 'band-mint' : score >= 60 ? 'band-gold' : 'band-coral';
+}
+
+export function HistoryView({ token, reviewsHook, onOpenReview, onStartReview }) {
   const { history, nextCursor, filters, setFilters, loadHistory, loadMore, refresh, deleteReview } = reviewsHook;
   const [selected, setSelected] = useState([]);
   const [comparison, setComparison] = useState(null);
@@ -35,47 +42,89 @@ export function HistoryView({ token, reviewsHook, onOpenReview }) {
     URL.revokeObjectURL(url);
   }
 
-  return <section className="panel history-panel">
-    <div className="panel-head"><div className="panel-title"><div className="panel-icon"><History size={16} /></div><div><b>Review history</b><small>Search, compare, and export past reviews</small></div></div>
-      <div className="result-actions">
-        <button className="secondary-btn" onClick={refresh}><RefreshCw size={14} /> Refresh</button>
-        <button className="secondary-btn" onClick={() => exportAll('csv')}><Download size={14} /> CSV</button>
-        <button className="secondary-btn" onClick={() => exportAll('md')}><Download size={14} /> Markdown</button>
+  const band = filters.scoreBand;
+
+  return <div className="hv">
+    <div className="rv-panel hv-toolbar-panel">
+      <form className="hv-toolbar-top" onSubmit={e => { e.preventDefault(); loadHistory({ q: filters.q, language: filters.language, scoreBand: filters.scoreBand, cursor: null }); }}>
+        <div className="hv-search"><Search size={17} />
+          <input value={filters.q} onChange={e => setFilters(f => ({ ...f, q: e.target.value }))} placeholder="Search by file, language, or summary..." />
+          <span className="hv-search-kbd">↵</span>
+        </div>
+        <div className="hv-toolbar-actions">
+          <button className="rv-btn" type="button" onClick={refresh}><RefreshCw size={14} /> Refresh</button>
+          <button className="rv-btn" type="button" onClick={() => exportAll('csv')}><Download size={14} /> CSV</button>
+          <button className="rv-btn" type="button" onClick={() => exportAll('md')}><Download size={14} /> Markdown</button>
+          <button className="rv-btn primary" type="submit"><Search size={14} /> Search</button>
+        </div>
+      </form>
+
+      <div className="hv-filter-row">
+        <span className="hv-filter-label">Filter</span>
+        <select className="rv-select" aria-label="Filter by language" value={filters.language} onChange={e => { const language = e.target.value; setFilters(f => ({ ...f, language })); loadHistory({ language, cursor: null }); }}>
+          <option value="all">All languages</option>{LANGUAGES.map(l => <option key={l} value={l}>{l}</option>)}
+        </select>
+        <div className="rv-segment">
+          {[['all', 'All scores'], ['high', 'Needs work'], ['medium', 'Good'], ['low', 'Excellent']].map(([id, label]) => <button
+            key={id} type="button" className={band === id ? 'active' : ''}
+            onClick={() => { setFilters(f => ({ ...f, scoreBand: id })); loadHistory({ scoreBand: id, cursor: null }); }}>{label}</button>)}
+        </div>
+        <button type="button" className={`rv-btn hv-compare-btn ${selected.length === 2 ? 'active' : ''}`} onClick={compare} disabled={selected.length !== 2 || busy} style={{ marginLeft: 'auto' }}>
+          <GitCompare size={14} /> Compare <span className="hv-compare-badge">{selected.length}/2</span>
+        </button>
       </div>
     </div>
 
-    <form className="history-toolbar" onSubmit={e => { e.preventDefault(); loadHistory({ q: filters.q, language: filters.language, scoreBand: filters.scoreBand, cursor: null }); }}>
-      <div className="search-box"><Search size={15} /><input value={filters.q} onChange={e => setFilters(f => ({ ...f, q: e.target.value }))} placeholder="Search by file, language, or summary..." /></div>
-      <div className="history-filters">
-        <select value={filters.language} onChange={e => { const language = e.target.value; setFilters(f => ({ ...f, language })); loadHistory({ language, cursor: null }); }}>
-          <option value="all">All languages</option>{LANGUAGES.map(l => <option key={l} value={l}>{l}</option>)}
-        </select>
-        <select value={filters.scoreBand} onChange={e => { const scoreBand = e.target.value; setFilters(f => ({ ...f, scoreBand })); loadHistory({ scoreBand, cursor: null }); }}>
-          <option value="all">All scores</option><option value="high">Needs work (&lt;60)</option><option value="medium">Good (60-79)</option><option value="low">Excellent (80+)</option>
-        </select>
-        <button className="primary small" type="submit">Search</button>
-        <button className="secondary-btn" type="button" onClick={compare} disabled={selected.length !== 2 || busy}><GitCompare size={14} /> Compare {selected.length}/2</button>
-      </div>
-    </form>
-
-    {comparison && <div className="comparison-card"><b>Comparison</b>
-      <div className="comparison-grid"><div><small>Before</small><b>{comparison.a?.overall_score ?? '—'}</b><span>{comparison.a?.file_name || 'Review A'}</span></div>
-        <ArrowRight size={18} /><div><small>After</small><b>{comparison.b?.overall_score ?? '—'}</b><span>{comparison.b?.file_name || 'Review B'}</span></div>
-        <div className="delta"><small>Score delta</small><b>{comparison.scoreDelta > 0 ? '+' : ''}{comparison.scoreDelta}</b><span>{(comparison.b.findings - comparison.a.findings) > 0 ? '+' : ''}{comparison.b.findings - comparison.a.findings} findings</span></div>
+    {comparison && <div className="hv-compare">
+      <h3><GitCompare size={17} /> Review comparison</h3>
+      <div className="hv-compare-grid">
+        <div className="hv-compare-side"><span className="hv-score band-good" style={{ width: 46, height: 46 }}><b style={{ fontSize: 14 }}>{comparison.a?.overall_score ?? '—'}</b></span>
+          <div><small>Before</small><b>{comparison.a?.overall_score ?? '—'}</b><span>{comparison.a?.file_name || 'Review A'} · {comparison.a?.findings} findings</span></div></div>
+        <ArrowRight size={20} className="hv-compare-arrow" />
+        <div className="hv-compare-side"><span className="hv-score band-good" style={{ width: 46, height: 46 }}><b style={{ fontSize: 14 }}>{comparison.b?.overall_score ?? '—'}</b></span>
+          <div><small>After</small><b>{comparison.b?.overall_score ?? '—'}</b><span>{comparison.b?.file_name || 'Review B'} · {comparison.b?.findings} findings</span></div></div>
+        <div className="hv-compare-delta"><small>Score delta</small><b>{comparison.scoreDelta > 0 ? '+' : ''}{comparison.scoreDelta}</b>
+          <span>{(comparison.b.findings - comparison.a.findings) > 0 ? '+' : ''}{comparison.b.findings - comparison.a.findings} findings</span></div>
       </div>
     </div>}
 
-    {history.length === 0 ? <div className="summary-card muted">No reviews match your filters yet.</div> : history.map(r => <div className="history-row" key={r.id}>
-      <label className="compare-check"><input type="checkbox" checked={selected.includes(r.id)} onChange={() => toggleCompare(r.id)} /></label>
-      <div className="history-score">{r.overall_score ?? '—'}</div>
-      <div className="history-main" onClick={() => onOpenReview(r.id)}><b>{r.file_name || `${r.project_files?.length || 0} project files`}</b>
-        <small>{r.language} · {scoreBand(r.overall_score)} · {new Date(r.created_at).toLocaleString()}</small>
-        {(r.tags || []).length > 0 && <div className="history-tags">{r.tags.map(t => <span className="tag-chip static" key={t}>{t}</span>)}</div>}
-      </div>
-      <button className="icon-btn" title="Open review" onClick={() => onOpenReview(r.id)}><ArrowRight size={16} /></button>
-      <button className="icon-btn danger" title="Delete review" onClick={() => deleteReview(r.id)}><Trash2 size={15} /></button>
-    </div>)}
+    {history.length === 0 ? <div className="rv-panel hv-empty">
+      <div className="hv-empty-orb"><History size={28} /></div>
+      <h3>No reviews found</h3>
+      <p>Run your first code review to see scores, findings, and improvements here.</p>
+      <button className="rv-btn primary" onClick={onStartReview}><Sparkles size={14} /> Start a review</button>
+    </div> : <div className="hv-list">{history.map(r => {
+      const b = bandOf(r.overall_score);
+      const isSelected = selected.includes(r.id);
+      return <div className={`hv-item ${isSelected ? 'selected' : ''}`} key={r.id}>
+        <div className={`hv-score ${ringClass(r.overall_score)}`}>
+          <svg width="64" height="64" viewBox="0 0 64 64">
+            <circle className="ring-track" cx="32" cy="32" r="28" />
+            <circle className="ring-fill" cx="32" cy="32" r="28" strokeDasharray={2 * Math.PI * 28}
+              strokeDashoffset={2 * Math.PI * 28 * (1 - (r.overall_score ?? 0) / 100)} />
+          </svg>
+          <b>{r.overall_score ?? '—'}</b>
+        </div>
+        <div className="hv-info" onClick={() => onOpenReview(r.id)}>
+          <div className="hv-item-title"><h3>{r.file_name || `${r.project_files?.length || 0} project files`}</h3>
+            <span className="hv-lang">{r.language}</span></div>
+          <div className="hv-sub">
+            <span className={`band-${b.cls || 'muted'}`}>{b.label}</span><span className="dot" />
+            <span><Clock3 size={11} style={{ verticalAlign: -1, marginRight: 4 }} />{new Date(r.created_at).toLocaleString()}</span>
+          </div>
+          {r.summary && <p className="hv-summary-line">{r.summary}</p>}
+          {(r.tags || []).length > 0 && <div className="hv-item-tags">{r.tags.map(t => <span className="tag-chip static" key={t}>{t}</span>)}</div>}
+        </div>
+        <div className="hv-item-actions">
+          <button className={`rv-btn ${isSelected ? 'active' : ''}`} onClick={() => toggleCompare(r.id)} title="Select for comparison">
+            {isSelected ? <Check size={14} /> : <GitCompare size={14} />} {isSelected ? 'Selected' : 'Compare'}
+          </button>
+          <button className="rv-btn icon" onClick={() => onOpenReview(r.id)} title="Open review"><ArrowRight size={16} /></button>
+          <button className="rv-btn icon danger" onClick={() => deleteReview(r.id)} title="Delete review"><Trash2 size={15} /></button>
+        </div>
+      </div>;
+    })}</div>}
 
-    {nextCursor && <button className="secondary-btn full" style={{ marginTop: 14 }} onClick={loadMore}>Load more reviews</button>}
-  </section>;
+    {nextCursor && <div className="hv-loadmore"><button className="rv-btn" onClick={loadMore}><Sparkles size={14} /> Load more reviews</button></div>}
+  </div>;
 }

@@ -167,7 +167,7 @@ function App() {
         {page === 'history' && <>
           <div className="page-heading"><div><p className="eyebrow">YOUR PAST ANALYSES</p><h1>Review history</h1><p className="muted">Pick up where you left off.</p></div><div className="heading-chip">{reviewsHook.history.length} loaded</div></div>
           {error && <div className="error-banner"><AlertTriangle size={16} />{error}<button onClick={() => setError('')}><X size={15} /></button></div>}
-          <HistoryView token={token} reviewsHook={reviewsHook} onOpenReview={openReview} />
+          <HistoryView token={token} reviewsHook={reviewsHook} onOpenReview={openReview} onStartReview={() => setPage('review')} />
         </>}
 
         {page === 'profile' && <>

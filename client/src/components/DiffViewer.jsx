@@ -1,14 +1,22 @@
-import { Check, Copy } from 'lucide-react';
+import { useState } from 'react';
+import { Check, Copy, Wand2 } from 'lucide-react';
+import { CodeLines } from './UiBits';
 
-// Shows before/after unified diff for a suggested fix, with one-click apply/copy.
-export function DiffViewer({ diff, onApply, onCopy, copied }) {
-  if (!diff) return <div className="summary-card muted">No unified diff was produced for this review.</div>;
-  const lines = diff.split('\n');
-  return <div className="diff-view">
-    <div className="diff-head"><b>Unified diff</b><div className="result-actions">
-      <button className="secondary-btn" onClick={onCopy}>{copied ? <Check size={14} /> : <Copy size={14} />} {copied ? 'Copied' : 'Copy patch'}</button>
-      {onApply && <button className="primary small" onClick={onApply}>Apply to editor</button>}
-    </div></div>
-    <pre className="diff-code">{lines.map((l, i) => <span key={i} className={`diff-line ${l.startsWith('+') && !l.startsWith('+++') ? 'add' : l.startsWith('-') && !l.startsWith('---') ? 'del' : l.startsWith('@@') ? 'hunk' : ''}`}>{l || ' '}</span>)}</pre>
+export function DiffViewer({ diff, onApply }) {
+  const [copied, setCopied] = useState(false);
+  if (!diff) return <div className="rv-empty"><b>No unified diff</b><p>This review did not produce a patch-level diff.</p></div>;
+  return <div>
+    <div className="rv-controls" style={{ marginBottom: 12 }}>
+      <div style={{ display: 'flex', alignItems: 'center', gap: 10, color: 'var(--cp-text-2)', fontSize: 12 }}>
+        <span style={{ color: '#8ef0cb' }}>+ added</span><span style={{ color: '#ffb2bc' }}>− removed</span><span style={{ color: '#c4b8ff' }}>@@ hunk</span>
+      </div>
+      <div className="rv-export">
+        <button className="rv-btn" onClick={() => { navigator.clipboard?.writeText(diff); setCopied(true); setTimeout(() => setCopied(false), 1500); }}>
+          {copied ? <Check size={14} /> : <Copy size={14} />} {copied ? 'Copied' : 'Copy patch'}
+        </button>
+        {onApply && <button className="rv-btn primary" onClick={onApply}><Wand2 size={14} /> Apply to editor</button>}
+      </div>
+    </div>
+    <CodeLines text={diff} diff />
   </div>;
 }
